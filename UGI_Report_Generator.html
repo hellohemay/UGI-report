@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UGI 報告生成器 v2.1</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #333; margin: 20px 0; }
+        .main { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+        .panel { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .section { margin-bottom: 20px; }
+        .section-title { 
+            background: #2563eb; 
+            color: white; 
+            padding: 10px; 
+            border-radius: 5px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .section-title.green { background: #10b981; }
+        .section-title.purple { background: #8b5cf6; }
+        .section-title.orange { background: #f97316; }
+        .section-title.red { background: #ef4444; }
+        .section-title.indigo { background: #4f46e5; }
+        
+        .option { 
+            display: flex; 
+            gap: 10px; 
+            padding: 10px; 
+            margin: 5px 0;
+            background: #f9f9f9;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .option:hover { background: #f0f0f0; }
+        .option input { width: 16px; height: 16px; margin-top: 2px; cursor: pointer; }
+        .option-text { flex-grow: 1; }
+        .option-code { font-weight: bold; }
+        .option-phrase { font-size: 13px; color: #666; }
+        
+        .sub-options {
+            background: #f5f5f5;
+            padding: 10px;
+            border-left: 3px solid #10b981;
+            margin: 10px 0 10px 30px;
+            border-radius: 3px;
+        }
+        .sub-option {
+            display: flex;
+            gap: 8px;
+            padding: 8px;
+            margin: 3px 0;
+            background: white;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .sub-option:hover { background: #f9f9f9; }
+        .sub-option input { width: 14px; height: 14px; margin-top: 2px; }
+        .sub-option-text { font-size: 13px; }
+        
+        .preview-box { 
+            background: #f9f9f9; 
+            border: 2px solid #ddd;
+            padding: 15px;
+            border-radius: 5px;
+            min-height: 300px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            margin-bottom: 15px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .button { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 5px 0;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .btn-copy { background: #2563eb; }
+        .btn-copy:hover { background: #1d4ed8; }
+        .btn-download { background: #16a34a; }
+        .btn-download:hover { background: #15803d; }
+        .btn-reset { background: #f97316; }
+        .btn-reset:hover { background: #ea580c; }
+        
+        .stats { font-size: 12px; color: #666; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; }
+        .stat-line { margin: 5px 0; }
+        
+        .copy-feedback { 
+            display: none;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+        .copy-feedback.show { display: block; animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateX(400px); } to { transform: translateX(0); } }
+        
+        @media (max-width: 768px) {
+            .main { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div id="copyFeedback" class="copy-feedback">✓ 已複製到剪貼簿！</div>
+    
+    <div class="container">
+        <h1>🏥 UGI 報告生成器 v2.1</h1>
+        <p style="color: #666; margin-bottom: 20px;">選擇以下項目，自動生成完整的上消化道影像報告</p>
+        
+        <div class="main">
+            <div>
+                <!-- 開頭 -->
+                <div class="panel">
+                    <div class="section">
+                        <div class="section-title">📝 開頭</div>
+                        <div style="padding: 10px; background: #f9f9f9; border-radius: 5px; color: #666;">
+                            UGI series shows .
+                        </div>
+                        <p style="font-size: 12px; color: #999; margin-top: 8px;">（會根據下方選擇自動組合）</p>
+                    </div>
+                </div>
+
+                <!-- 食管發現 -->
+                <div class="panel">
+                    <div class="section">
+                        <div class="section-title green">🔍 食管發現 (可複選)</div>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="E-Normal" id="eNormal" class="esophagus-organ">
+                            <div class="option-text">
+                                <div class="option-code">E-Normal</div>
+                                <div class="option-phrase">shows well distend esophagus</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="E-Reflux" class="esophagus">
+                            <div class="option-text">
+                                <div class="option-code">E-Reflux</div>
+                                <div class="option-phrase">Dilated striae at G-E junction, reflux esophagitis considered.</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="E-Mass" id="eMass">
+                            <div class="option-text">
+                                <div class="option-code">E-Mass</div>
+                                <div class="option-phrase">Space occupied mucosa lesion is found at [部位] of esophagus.</div>
+                            </div>
+                        </label>
+                        <div class="sub-options" id="emassSub" style="display:none;">
+                            <label class="sub-option">
+                                <input type="radio" name="eMassLocation" value="upper">
+                                <div class="sub-option-text">upper third</div>
+                            </label>
+                            <label class="sub-option">
+                                <input type="radio" name="eMassLocation" value="middle">
+                                <div class="sub-option-text">middle third</div>
+                            </label>
+                            <label class="sub-option">
+                                <input type="radio" name="eMassLocation" value="lower">
+                                <div class="sub-option-text">lower third</div>
+                            </label>
+                        </div>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="E-Compression" id="eCompression">
+                            <div class="option-text">
+                                <div class="option-code">E-Compression</div>
+                                <div class="option-phrase">External compression at [部位] of esophagus...</div>
+                            </div>
+                        </label>
+                        <div class="sub-options" id="ecompressionSub" style="display:none;">
+                            <label class="sub-option">
+                                <input type="radio" name="eCompressionLocation" value="upper">
+                                <div class="sub-option-text">upper third</div>
+                            </label>
+                            <label class="sub-option">
+                                <input type="radio" name="eCompressionLocation" value="middle">
+                                <div class="sub-option-text">middle third</div>
+                            </label>
+                            <label class="sub-option">
+                                <input type="radio" name="eCompressionLocation" value="lower">
+                                <div class="sub-option-text">lower third</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 胃部發現 -->
+                <div class="panel">
+                    <div class="section">
+                        <div class="section-title purple">💜 胃部發現 (可複選)</div>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="G-Normal" id="gNormal" class="stomach-organ">
+                            <div class="option-text">
+                                <div class="option-code">G-Normal</div>
+                                <div class="option-phrase">stomach with normal mucosal pattern.</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="G-Ulcer" id="gUlcer">
+                            <div class="option-text">
+                                <div class="option-code">G-Ulcer</div>
+                                <div class="option-phrase">An ulcer crater is found at [部位] of stomach.</div>
+                            </div>
+                        </label>
+                        <div class="sub-options" id="gulcerSub" style="display:none;">
+                            <label class="sub-option">
+                                <input type="radio" name="gUlcerLocation" value="antrum">
+                                <div class="sub-option-text">antrum</div>
+                            </label>
+                            <label class="sub-option">
+                                <input type="radio" name="gUlcerLocation" value="greater curvature">
+                                <div class="sub-option-text">greater curvature</div>
+                            </label>
+                            <label class="sub-option">
+                                <input type="radio" name="gUlcerLocation" value="high body">
+                                <div class="sub-option-text">high body</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 十二指腸 -->
+                <div class="panel">
+                    <div class="section">
+                        <div class="section-title orange">🟠 十二指腸 (可複選)</div>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="D-Duodenal bulb" id="dBulb" class="duodenum-organ">
+                            <div class="option-text">
+                                <div class="option-code">D-Duodenal bulb</div>
+                                <div class="option-phrase">Duodenal bulb well preserved.</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="D-C loop" id="dCloop" class="duodenum-organ">
+                            <div class="option-text">
+                                <div class="option-code">D-C loop</div>
+                                <div class="option-phrase">C loop is well preserved.</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="D-Deformity" class="duodenum">
+                            <div class="option-text">
+                                <div class="option-code">D-Deformity</div>
+                                <div class="option-phrase">Deformity of duodenal bulb is noted.</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="D-Deformity + Ulcer" class="duodenum">
+                            <div class="option-text">
+                                <div class="option-code">D-Deformity + Ulcer</div>
+                                <div class="option-phrase">Deformity of duodenal bulb is noted with ulcer crater.</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="D-PseudoDiv" id="dPseudo">
+                            <div class="option-text">
+                                <div class="option-code">D-PseudoDiv</div>
+                                <div class="option-phrase">Pseudo-diverticulum at [位置] portion are noted.</div>
+                            </div>
+                        </label>
+                        <div class="sub-options" id="dpseudobSub" style="display:none;">
+                            <label class="sub-option">
+                                <input type="radio" name="dPseudoLocation" value="1st">
+                                <div class="sub-option-text">1st portion</div>
+                            </label>
+                            <label class="sub-option">
+                                <input type="radio" name="dPseudoLocation" value="2nd">
+                                <div class="sub-option-text">2nd portion</div>
+                            </label>
+                            <label class="sub-option">
+                                <input type="radio" name="dPseudoLocation" value="3rd">
+                                <div class="sub-option-text">3rd portion</div>
+                            </label>
+                            <label class="sub-option">
+                                <input type="radio" name="dPseudoLocation" value="4th">
+                                <div class="sub-option-text">4th portion</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 診斷 -->
+                <div class="panel">
+                    <div class="section">
+                        <div class="section-title red">🔴 診斷 (可複選)</div>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="Essential negative finding of this study" class="diagnosis">
+                            <div class="option-text">
+                                <div class="option-code">Dx-Negative</div>
+                                <div class="option-phrase">Essential negative finding of this study.</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="Reflux esophagitis" class="diagnosis">
+                            <div class="option-text">
+                                <div class="option-code">Dx-RefluxOnly</div>
+                                <div class="option-phrase">Reflux esophagitis</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="Chronic duodenal ulcer" class="diagnosis">
+                            <div class="option-text">
+                                <div class="option-code">Dx-DU</div>
+                                <div class="option-phrase">Chronic duodenal ulcer</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="Esophageal mass" class="diagnosis">
+                            <div class="option-text">
+                                <div class="option-code">Dx-Mass</div>
+                                <div class="option-phrase">Esophageal mass</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="Chronic active duodenal ulcer" class="diagnosis">
+                            <div class="option-text">
+                                <div class="option-code">Dx-ActiveDU</div>
+                                <div class="option-phrase">Chronic active duodenal ulcer</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="Gastric ulcer" class="diagnosis">
+                            <div class="option-text">
+                                <div class="option-code">Dx-GU</div>
+                                <div class="option-phrase">Gastric ulcer</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="Gastric ulcer, high body" class="diagnosis">
+                            <div class="option-text">
+                                <div class="option-code">Dx-GU-HighBody</div>
+                                <div class="option-phrase">Gastric ulcer, high body</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 最後一段 -->
+                <div class="panel">
+                    <div class="section">
+                        <div class="section-title indigo">✨ 最後一段 (可複選)</div>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="Suggest clinical correlation." class="final">
+                            <div class="option-text">
+                                <div class="option-code">Final-Clinical</div>
+                                <div class="option-phrase">Suggest clinical correlation.</div>
+                            </div>
+                        </label>
+                        
+                        <label class="option">
+                            <input type="checkbox" value="Suggest panendoscopy study." class="final">
+                            <div class="option-text">
+                                <div class="option-code">Final-Endoscopy</div>
+                                <div class="option-phrase">Suggest panendoscopy study.</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右側預覽 -->
+            <div class="panel" style="position: sticky; top: 20px; height: fit-content;">
+                <h2 style="margin-bottom: 15px;">📋 報告預覽</h2>
+                <div id="preview" class="preview-box">選擇上述選項後，報告預覽會在這裡顯示...</div>
+                
+                <button class="button btn-copy" onclick="copyReport()">📋 複製所有內容</button>
+                <button class="button btn-download" onclick="downloadReport()">⬇️ 下載為TXT</button>
+                <button class="button btn-reset" onclick="resetAll()">🔄 清空重設</button>
+
+                <div class="stats">
+                    <div class="stat-line">✓ 食管: <span id="count-esophagus">0</span> 項</div>
+                    <div class="stat-line">✓ 胃部: <span id="count-stomach">0</span> 項</div>
+                    <div class="stat-line">✓ 十二指腸: <span id="count-duodenum">0</span> 項</div>
+                    <div class="stat-line">✓ 診斷: <span id="count-diagnosis">0</span> 項</div>
+                    <div class="stat-line">✓ 最後一段: <span id="count-final">0</span> 項</div>
+                    <div class="stat-line" style="margin-top: 10px;">字數: <span id="word-count">0</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('eMass').addEventListener('change', function() {
+            document.getElementById('emassSub').style.display = this.checked ? 'block' : 'none';
+        });
+        document.getElementById('eCompression').addEventListener('change', function() {
+            document.getElementById('ecompressionSub').style.display = this.checked ? 'block' : 'none';
+        });
+        document.getElementById('gUlcer').addEventListener('change', function() {
+            document.getElementById('gulcerSub').style.display = this.checked ? 'block' : 'none';
+        });
+        document.getElementById('dPseudo').addEventListener('change', function() {
+            document.getElementById('dpseudobSub').style.display = this.checked ? 'block' : 'none';
+        });
+
+        function generateReport() {
+            let report = [];
+            
+            // 開頭 - 動態組合器官
+            let header = 'UGI series shows';
+            let organs = [];
+            if (document.getElementById('eNormal').checked) organs.push('well distend esophagus');
+            if (document.getElementById('gNormal').checked) organs.push('stomach with normal mucosal pattern');
+            if (document.getElementById('dBulb').checked || document.getElementById('dCloop').checked) organs.push('duodenum');
+            
+            if (organs.length > 0) {
+                header += ' ' + organs.join(' and ') + '.';
+            } else {
+                header += '.';
+            }
+            report.push(header);
+            
+            // 食管發現
+            if (document.getElementById('eMass').checked) {
+                const location = document.querySelector('input[name="eMassLocation"]:checked')?.value || '[未選]';
+                report.push(`Space occupied mucosa lesion is found at ${location} third of esophagus.`);
+            }
+            if (document.getElementById('eCompression').checked) {
+                const location = document.querySelector('input[name="eCompressionLocation"]:checked')?.value || '[未選]';
+                report.push(`External compression at ${location} third of esophagus and smooth mucosa were found at stomach.`);
+            }
+            
+            // 胃部發現
+            if (document.getElementById('gUlcer').checked) {
+                const location = document.querySelector('input[name="gUlcerLocation"]:checked')?.value || '[未選]';
+                report.push(`An ulcer crater is found at ${location} of stomach.`);
+            }
+            
+            // 十二指腸
+            document.querySelectorAll('.duodenum:checked').forEach(checkbox => {
+                const value = checkbox.value;
+                if (value === 'D-Deformity') report.push('Deformity of duodenal bulb is noted.');
+                else if (value === 'D-Deformity + Ulcer') report.push('Deformity of duodenal bulb is noted with ulcer crater.');
+            });
+            
+            if (document.getElementById('dPseudo').checked) {
+                const location = document.querySelector('input[name="dPseudoLocation"]:checked')?.value || '[未選]';
+                report.push(`Pseudo-diverticulum at ${location} portion are noted.`);
+            }
+            
+            // 食管其他異常
+            document.querySelectorAll('.esophagus:checked').forEach(checkbox => {
+                const value = checkbox.value;
+                if (value === 'E-Reflux') report.push('Dilated striae at G-E junction, reflux esophagitis considered.');
+            });
+            
+            // 診斷
+            let diagnoses = [];
+            document.querySelectorAll('.diagnosis:checked').forEach(checkbox => {
+                diagnoses.push(checkbox.value);
+            });
+            
+            if (diagnoses.length > 0) {
+                if (diagnoses.length === 1 && diagnoses[0] === 'Essential negative finding of this study') {
+                    report.push(diagnoses[0]);
+                } else {
+                    if (diagnoses.includes('Essential negative finding of this study') && diagnoses.length > 1) {
+                        diagnoses = diagnoses.filter(d => d !== 'Essential negative finding of this study');
+                    }
+                    if (diagnoses.length > 0) {
+                        report.push(diagnoses.join(', ') + ' considered.');
+                    }
+                }
+            }
+            
+            // 最後一段
+            document.querySelectorAll('.final:checked').forEach(checkbox => {
+                report.push(checkbox.value);
+            });
+            
+            return report.filter(s => s && s.trim().length > 0).join(' ');
+        }
+
+        function updatePreview() {
+            const text = generateReport();
+            document.getElementById('preview').textContent = text || '選擇上述選項後，報告預覽會在這裡顯示...';
+            document.getElementById('word-count').textContent = text.length;
+            document.getElementById('count-esophagus').textContent = 
+                (document.getElementById('eNormal').checked ? 1 : 0) + 
+                document.querySelectorAll('.esophagus:checked').length +
+                (document.getElementById('eMass').checked ? 1 : 0) +
+                (document.getElementById('eCompression').checked ? 1 : 0);
+            document.getElementById('count-stomach').textContent = 
+                (document.getElementById('gNormal').checked ? 1 : 0) + 
+                (document.getElementById('gUlcer').checked ? 1 : 0);
+            document.getElementById('count-duodenum').textContent = 
+                (document.getElementById('dBulb').checked ? 1 : 0) +
+                (document.getElementById('dCloop').checked ? 1 : 0) +
+                document.querySelectorAll('.duodenum:checked').length +
+                (document.getElementById('dPseudo').checked ? 1 : 0);
+            document.getElementById('count-diagnosis').textContent = document.querySelectorAll('.diagnosis:checked').length;
+            document.getElementById('count-final').textContent = document.querySelectorAll('.final:checked').length;
+        }
+
+        function copyReport() {
+            const text = document.getElementById('preview').textContent;
+            if (text.includes('選擇上述')) {
+                alert('請先選擇至少一個選項！');
+                return;
+            }
+            
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showCopyFeedback();
+                }).catch(() => {
+                    fallbackCopy(text);
+                });
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showCopyFeedback();
+            } catch (err) {
+                alert('複製失敗');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function showCopyFeedback() {
+            const feedback = document.getElementById('copyFeedback');
+            feedback.classList.add('show');
+            setTimeout(() => {
+                feedback.classList.remove('show');
+            }, 2000);
+        }
+
+        function downloadReport() {
+            const text = document.getElementById('preview').textContent;
+            if (text.includes('選擇上述')) {
+                alert('請先選擇至少一個選項！');
+                return;
+            }
+            const a = document.createElement('a');
+            a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+            a.download = 'UGI_Report.txt';
+            a.click();
+        }
+
+        function resetAll() {
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.querySelectorAll('input[type="radio"]').forEach(rb => rb.checked = false);
+            document.getElementById('emassSub').style.display = 'none';
+            document.getElementById('ecompressionSub').style.display = 'none';
+            document.getElementById('gulcerSub').style.display = 'none';
+            document.getElementById('dpseudobSub').style.display = 'none';
+            updatePreview();
+        }
+
+        document.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(input => {
+            input.addEventListener('change', updatePreview);
+        });
+
+        updatePreview();
+    </script>
+</body>
+</html>
